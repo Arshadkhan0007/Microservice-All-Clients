@@ -1,0 +1,49 @@
+server:
+  port: 8093
+
+spring:
+  application:
+    name: ORDER-SERVICE
+
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521:xe
+    username: ${username}
+    password: ${password}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      INVENTORY-SERVICE:
+        failureRateThreshold: 50
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 3
+        ignoreExceptions:
+          - com.example.OrderService.exception.ResourceNotFoundException
+
+  ratelimiter:
+    instances:
+      INVENTORY-SERVICE:
+        limitForPeriod: 10              # Allow a maximum of 10 requests...
+        limitRefreshPeriod: 1s          # ...every 1 second.
+        timeoutDuration: 500ms          # If limit is reached, wait up to 500ms for a slot before failing.
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8090/eureka/
+
+security:
+  secret-key: dHJhbnNwb3J0YXRpb25zbG93cmFuZ2VzZXJ2aWNlcGFydGljdWxhcmNvbnRyYXN0cGU=

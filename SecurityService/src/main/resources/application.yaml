@@ -1,0 +1,24 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: SECURITY-SERVICE
+
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521:xe
+    username: ${username}
+    password: ${password}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8090/eureka/
+
+security:
+  secret-key: dHJhbnNwb3J0YXRpb25zbG93cmFuZ2VzZXJ2aWNlcGFydGljdWxhcmNvbnRyYXN0cGU=

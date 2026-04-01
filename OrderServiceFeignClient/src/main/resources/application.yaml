@@ -1,0 +1,86 @@
+server:
+  port: 8095
+
+spring:
+  application:
+    name: OrderServiceFeignClient
+
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521:xe
+    username: ${username}
+    password: ${password}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+  cloud:
+    openfeign:
+      config:
+        # 1. Global defaults for ALL Feign clients
+        default:
+          connectTimeout: 5000 # 5 seconds to establish connection
+          readTimeout: 10000   # 10 seconds to wait for a response
+
+        # 2. Overrides for a SPECIFIC Feign client
+        INVENTORY-SERVICE:
+          connectTimeout: 2000 # 2 seconds
+          readTimeout: 3000    # 3 seconds (Fails fast if inventory is slow)
+
+
+      httpclient:
+        # 1. Enable Apache HC5 (add feign-H5 dependency, must if you want to implement connection pooling)
+        hc5:
+          enabled: true
+          socket-timeout: 5 # How long to wait for data on an established connection (in seconds)
+
+        # 2. Configure the Connection Pool Settings
+        max-connections: 200 # Total max connections across ALL target services combined
+        max-connections-per-route: 50 # Max connections to any SINGLE specific service
+        time-to-live: 900 # How long a connection can stay idle in the pool before being closed (seconds)
+
+security:
+  secret-key: dHJhbnNwb3J0YXRpb25zbG93cmFuZ2VzZXJ2aWNlcGFydGljdWxhcmNvbnRyYXN0cGU=
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8090/eureka/
+
+resilience4j:
+  circuitbreaker:
+    circuitBreakerAspectOrder: 1
+    instances:
+      INVENTORY-SERVICE:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        ignoreExceptions:
+          - com.example.OrderServiceFeignClient.exception.ResourceNotFoundException
+
+  retry:
+    retryAspectOrder: 2
+    instances:
+      INVENTORY-SERVICE:
+        maxAttempts: 3
+        waitDuration: 2s
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        ignoreExceptions:
+          - com.example.OrderServiceFeignClient.exception.ResourceNotFoundException
+
+  ratelimiter:
+    instances:
+      INVENTORY-SERVICE:
+        limitForPeriod: 10
+        limitRefreshPeriod: 1s
+        timeoutDuration: 500ms
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
